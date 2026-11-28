@@ -13,11 +13,10 @@ import WinRateView from '@/components/WinRateView';
 import { useClubData } from '@/hooks/useClubData';
 import { getErrorMessage } from '@/lib/errors';
 import { computePlayerForm } from '@/lib/form';
-import { getMonthKey, getSeasonKey, getSeasonLabel, toIsoDate } from '@/lib/date';
+import { getMonthKey, getSeasonKey, toIsoDate } from '@/lib/date';
 import {
   computeStats,
   findPlayerOfMonth,
-  getArchiveSeasons,
   matchesInView,
   sortByWinRate,
   sortStandings,
@@ -60,6 +59,7 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tab, setTab] = useState<LeaderboardTab>('standings');
   const [standingsMode, setStandingsMode] = useState<'overall' | 'daily'>('overall');
+  const [showDetailedStats, setShowDetailedStats] = useState(false); // State Toggle Hide/Show MP, W, L, GD
   const [dailyDate, setDailyDate] = useState('');
   const [seasonMode, setSeasonMode] = useState<'active' | 'all'>('active');
   const [formState, setFormState] = useState<{ match?: Match } | null>(null);
@@ -240,8 +240,9 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
           </div>
         </div>
 
-        {/* HEADER KLASEMEN & TOGGLE */}
+        {/* HEADER KLASEMEN, TOGGLE MODE, TOGGLE DETAIL & SELECTOR SEASON */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3 pt-2">
+          {/* Sisi Kiri: Mode Keseluruhan vs Harian */}
           <div className="flex items-center gap-3">
             <h2 className="font-serif text-lg sm:text-xl font-bold tracking-widest text-[#FDF8F5] uppercase">
               Klasemen
@@ -288,7 +289,24 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Sisi Kanan: Toggle Detail Statistik & Selector Season */}
+          <div className="flex items-center gap-2.5">
+            {/* TOMBOL TOGGLE RINGKAS VS DETAIL (HANYA MUNCUL DI KLASEMEN KESELURUHAN) */}
+            {standingsMode === 'overall' && (
+              <button
+                type="button"
+                onClick={() => setShowDetailedStats(!showDetailedStats)}
+                style={{
+                  backgroundColor: showDetailedStats ? '#FF7A45' : 'rgba(0, 0, 0, 0.6)',
+                  borderColor: showDetailedStats ? '#FF7A45' : 'rgba(255, 122, 69, 0.5)',
+                  color: showDetailedStats ? '#0F0402' : '#FFFFFF',
+                }}
+                className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider outline-none transition-all hover:border-[#FF7A45] hover:scale-105 active:scale-95 shadow-md"
+              >
+                <span>{showDetailedStats ? '📊 Detail: ON' : '📊 Detail: OFF'}</span>
+              </button>
+            )}
+
             <select
               aria-label="Pilih Season"
               value={seasonMode}
@@ -318,18 +336,41 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
           />
         ) : (
           <div>
+            {/* KETERANGAN SIMBOL LEGEND (HANYA MUNCUL SAAT MODE DETAIL AKTIF) */}
+            {showDetailedStats && (
+              <div className="mb-3 flex items-center gap-4 text-xs text-[#FDF8F5]">
+                <span className="flex items-center gap-1 font-medium">
+                  <span className="font-bold text-[#4ADE80]">✓</span> Menang
+                </span>
+                <span className="flex items-center gap-1 font-medium">
+                  <span className="font-bold text-[#F87171]">✕</span> Kalah
+                </span>
+                <span className="flex items-center gap-1 font-medium">
+                  <span className="font-bold text-[#FDF8F5]/80">—</span> Seri
+                </span>
+              </div>
+            )}
+
+            {/* TABEL KLASEMEN (ADAPTIF: RINGKAS / DETAIL) */}
             <div className="relative overflow-hidden rounded-3xl border border-white/20 bg-[#120402]/40 backdrop-blur-2xl shadow-2xl">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[580px] text-left text-xs">
+                <table className={`w-full text-left text-xs ${showDetailedStats ? 'min-w-[580px]' : 'min-w-full'}`}>
                   <thead>
                     <tr className="border-b border-white/10 bg-white/5 text-[11px] uppercase tracking-wider text-[#FDF8F5]/70 font-sans font-bold">
                       <th className="py-3.5 pl-5 pr-2">#</th>
                       <th className="py-3.5 px-3">Pemain</th>
-                      <th className="py-3.5 px-3 text-center">Form</th>
-                      <th className="py-3.5 px-3 text-center">MP</th>
-                      <th className="py-3.5 px-3 text-center">W</th>
-                      <th className="py-3.5 px-3 text-center">L</th>
-                      <th className="py-3.5 px-3 text-center">GD</th>
+                      
+                      {/* KOLOM DETAIL STATISTIK YANG BISA DI-HIDE */}
+                      {showDetailedStats && (
+                        <>
+                          <th className="py-3.5 px-3 text-center">Form</th>
+                          <th className="py-3.5 px-3 text-center">MP</th>
+                          <th className="py-3.5 px-3 text-center">W</th>
+                          <th className="py-3.5 px-3 text-center">L</th>
+                          <th className="py-3.5 px-3 text-center">GD</th>
+                        </>
+                      )}
+
                       <th className="py-3.5 pr-5 text-right">PTS</th>
                     </tr>
                   </thead>
@@ -356,34 +397,42 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
                               </span>
                             </div>
                           </td>
-                          <td className="py-4 px-3">
-                            <div className="flex items-center justify-center gap-1.5">
-                              {forms.slice(-5).map((f, i) => (
-                                <span
-                                  key={i}
-                                  style={{
-                                    backgroundColor: f === 'W' ? '#D44A17' : '#2A1009',
-                                    color: f === 'W' ? '#FFFFFF' : f === 'L' ? '#F87171' : '#FDF8F5',
-                                  }}
-                                  className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold shadow"
-                                >
-                                  {f === 'W' ? '✓' : f === 'L' ? '✕' : '—'}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-                          <td style={{ color: '#FFFFFF' }} className="py-4 px-3 text-center font-mono font-medium text-sm">
-                            {player.mp}
-                          </td>
-                          <td style={{ color: '#4ADE80' }} className="py-4 px-3 text-center font-mono font-bold text-sm">
-                            {player.w}
-                          </td>
-                          <td style={{ color: '#F87171' }} className="py-4 px-3 text-center font-mono font-bold text-sm">
-                            {player.l}
-                          </td>
-                          <td style={{ color: player.gd > 0 ? '#4ADE80' : player.gd < 0 ? '#F87171' : '#FFFFFF' }} className="py-4 px-3 text-center font-mono font-bold text-sm">
-                            {player.gd > 0 ? `+${player.gd}` : player.gd}
-                          </td>
+
+                          {/* DATA DETAIL STATISTIK */}
+                          {showDetailedStats && (
+                            <>
+                              <td className="py-4 px-3">
+                                <div className="flex items-center justify-center gap-1.5">
+                                  {forms.slice(-5).map((f, i) => (
+                                    <span
+                                      key={i}
+                                      style={{
+                                        backgroundColor: f === 'W' ? '#D44A17' : '#2A1009',
+                                        color: f === 'W' ? '#FFFFFF' : f === 'L' ? '#F87171' : '#FDF8F5',
+                                      }}
+                                      className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold shadow"
+                                    >
+                                      {f === 'W' ? '✓' : f === 'L' ? '✕' : '—'}
+                                    </span>
+                                  ))}
+                                </div>
+                              </td>
+                              <td style={{ color: '#FFFFFF' }} className="py-4 px-3 text-center font-mono font-medium text-sm">
+                                {player.mp}
+                              </td>
+                              <td style={{ color: '#4ADE80' }} className="py-4 px-3 text-center font-mono font-bold text-sm">
+                                {player.w}
+                              </td>
+                              <td style={{ color: '#F87171' }} className="py-4 px-3 text-center font-mono font-bold text-sm">
+                                {player.l}
+                              </td>
+                              <td style={{ color: player.gd > 0 ? '#4ADE80' : player.gd < 0 ? '#F87171' : '#FFFFFF' }} className="py-4 px-3 text-center font-mono font-bold text-sm">
+                                {player.gd > 0 ? `+${player.gd}` : player.gd}
+                              </td>
+                            </>
+                          )}
+
+                          {/* POIN PEMAIN */}
                           <td className="py-4 pr-5 text-right font-serif font-black text-lg text-[#FF7A45]">
                             {player.pts}
                           </td>
@@ -429,7 +478,6 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-[#B84013] via-[#4A1504] to-[#0F0402] text-[#FDF8F5]">
-      {/* SIDEBAR */}
       <Sidebar
         username={profile.username}
         isMaster={isMaster}
