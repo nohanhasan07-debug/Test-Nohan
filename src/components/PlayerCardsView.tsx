@@ -40,6 +40,7 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
     isPOTM: boolean;
   } | null>(null);
 
+  // Ref langsung dipasang ke kartu preview agar hasil download 100% SAMA PERSIS
   const storyExportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,12 +78,11 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
     return false;
   };
 
-  // Periode Bulan dalam Bahasa Inggris
   const currentMonthNameEn = useMemo(() => {
     return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date()).toUpperCase();
   }, []);
 
-  // 1. KLASEMEN RESMI UNTUK AMBIL RANK & PTS LEADERBOARD
+  // 1. KLASEMEN RESMI UNTUK RANK & PTS
   const overallStandings = useMemo(() => {
     const approvedMatches = matchList.filter((m: any) => (m.status ? m.status === 'approved' : true));
     return sortStandings(computeStats(playerList as any, approvedMatches as any));
@@ -164,7 +164,7 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
   const potmCandidate =
     rankedMonthlyPlayers.find((p) => p.totalMatches > 0) || rankedMonthlyPlayers[0] || null;
 
-  // 4. STATISTIK DETAIL LEADERBOARD POTM
+  // 4. DETAIL STATISTIK LEADERBOARD POTM
   const potmStatsDetail = useMemo(() => {
     if (!potmCandidate) return { rank: 1, pts: 0 };
     const idx = overallStandings.findIndex((s) => s.playerId === potmCandidate.player.id);
@@ -175,14 +175,14 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
     };
   }, [potmCandidate, overallStandings]);
 
-  // 5. GENERATE BANNER STORY IG RESMI
+  // 5. DOWNLOAD LANGSUNG DARI KARTU PREVIEW (WYSIWYG: HASIL 100% PERSIS)
   const handleGenerateStoryBanner = async () => {
     if (!storyExportRef.current || !potmCandidate) return;
 
     try {
       setIsGeneratingBanner(true);
       const canvas = await html2canvas(storyExportRef.current, {
-        scale: 2,
+        scale: 3, // Kualitas HD 3x Retina
         useCORS: true,
         backgroundColor: '#0F0402',
         logging: false,
@@ -200,7 +200,7 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
       link.click();
     } catch (error) {
       console.error('Failed to generate banner:', error);
-      alert('Error generating banner. Please check image permissions.');
+      alert('Gagal mendownload gambar. Coba lagi dalam beberapa detik.');
     } finally {
       setIsGeneratingBanner(false);
     }
@@ -283,15 +283,18 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
         </div>
 
         {/* ======================================================== */}
-        {/* 1. SHOWCASE POSTER CARD PLAYER OF THE MONTH (SIAP SCREENSHOT) */}
+        {/* 1. KARTU POSTER 9:16 (PREVIEW SEKALIGUS TARGET DOWNLOAD) */}
         {/* ======================================================== */}
         {potmCandidate && (
           <div className="relative flex flex-col items-center">
             <div className="absolute -inset-4 bg-[#FF5500]/30 rounded-full blur-[110px] pointer-events-none animate-pulse" />
 
-            {/* KARTU POSTER 9:16 SIAP SCREENSHOT (BERSIH DARI TOMBOL/IKON KAMERA) */}
-            <div className="relative w-full max-w-[340px] sm:max-w-[380px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-[#FF7A45] shadow-[0_0_60px_rgba(255,100,0,0.4)] flex flex-col justify-between items-center p-6 sm:p-7 select-none text-[#FDF8F5] bg-[#0F0402]">
-              {/* FOTO FULL SCREEN BACKGROUND (BLACK & WHITE HIGH-CONTRAST) */}
+            {/* KARTU INI LANGSUNG DI-FOTO OLEH TOMBOL DOWNLOAD */}
+            <div
+              ref={storyExportRef}
+              className="relative w-full max-w-[340px] sm:max-w-[380px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-[#FF7A45] shadow-[0_0_60px_rgba(255,100,0,0.4)] flex flex-col justify-between items-center p-6 sm:p-7 select-none text-[#FDF8F5] bg-[#0F0402]"
+            >
+              {/* FOTO FULL BACKGROUND (BLACK & WHITE HIGH-CONTRAST) */}
               {potmCandidate.player.photo_url ? (
                 <img
                   src={potmCandidate.player.photo_url}
@@ -304,10 +307,10 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
                 <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#2D0D06] via-[#1A0804] to-[#0F0402]" />
               )}
 
-              {/* OVERLAY GRADIEN AGAR TEKS TAJAM TERBACA */}
+              {/* OVERLAY GRADIEN ATAS & BAWAH */}
               <div className="absolute inset-0 bg-gradient-to-b from-[#0F0402]/95 via-transparent to-[#0F0402]/98 pointer-events-none" />
 
-              {/* BAGIAN ATAS: LOGO PATC, BRANDING & BULAN */}
+              {/* BAGIAN ATAS: LOGO PATC & TITLE */}
               <div className="w-full flex flex-col items-center text-center space-y-2 z-10 pt-1">
                 <div className="p-1.5 rounded-full border border-[#FF7A45] bg-[#120402]/90 shadow-xl mb-1">
                   <ClubLogo className="w-14 h-14 sm:w-16 sm:h-16" />
@@ -326,7 +329,7 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
                 </div>
               </div>
 
-              {/* BAGIAN BAWAH: NAMA PEMAIN & 5 KOTAK STATISTIK LENGKAP */}
+              {/* BAGIAN BAWAH: NAMA & 5 STATISTIK LENGKAP */}
               <div className="w-full flex flex-col items-center space-y-3.5 z-10 pb-1">
                 <div className="text-center space-y-1">
                   <div className="inline-flex items-center gap-1.5 bg-[#FF7A45]/20 border border-[#FF7A45]/60 px-3 py-0.5 rounded-full shadow backdrop-blur-md">
@@ -340,55 +343,66 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
                   </h3>
                 </div>
 
-                {/* GRID 5 STATISTIK LENGKAP (RANK, PTS, MATCH, WINS, RATE) */}
+                {/* GRID 5 STATISTIK (RANK, PTS, MATCH, WINS, RATE) */}
                 <div className="w-full grid grid-cols-5 gap-1.5 bg-black/85 backdrop-blur-xl p-2 rounded-2xl border border-white/20 shadow-xl">
                   {/* 1. RANK */}
                   <div className="flex flex-col items-center justify-center p-1.5 rounded-xl bg-[#1A0804] border border-white/10">
-                    <span className="text-[8px] font-mono font-bold text-[#D4AF37] uppercase">RANK</span>
+                    <span style={{ color: '#D4AF37' }} className="text-[8px] font-mono font-bold uppercase">RANK</span>
                     <span style={{ color: '#FFFFFF' }} className="font-serif text-xs sm:text-sm font-black">
                       #{potmStatsDetail.rank}
                     </span>
                   </div>
+
                   {/* 2. PTS */}
                   <div className="flex flex-col items-center justify-center p-1.5 rounded-xl bg-[#1A0804] border border-white/10">
-                    <span className="text-[8px] font-mono font-bold text-[#FF7A45] uppercase">PTS</span>
+                    <span style={{ color: '#FF7A45' }} className="text-[8px] font-mono font-bold uppercase">PTS</span>
                     <span style={{ color: '#FF7A45' }} className="font-serif text-xs sm:text-sm font-black">
                       {potmStatsDetail.pts}
                     </span>
                   </div>
-                  {/* 3. MATCH */}
+
+                  {/* 3. MATCH (PUTIH TERANG & KONTRAS TINGGI) */}
                   <div className="flex flex-col items-center justify-center p-1.5 rounded-xl bg-[#1A0804] border border-white/10">
-                    <span className="text-[8px] font-mono font-bold text-white/60 uppercase">MATCH</span>
+                    <span style={{ color: '#FFFFFF' }} className="text-[8px] font-mono font-bold uppercase">MATCH</span>
                     <span style={{ color: '#FFFFFF' }} className="font-serif text-xs sm:text-sm font-black">
                       {potmCandidate.totalMatches}
                     </span>
                   </div>
+
                   {/* 4. WINS */}
                   <div className="flex flex-col items-center justify-center p-1.5 rounded-xl bg-[#1A0804] border border-white/10">
-                    <span className="text-[8px] font-mono font-bold text-[#4ADE80] uppercase">WINS</span>
+                    <span style={{ color: '#4ADE80' }} className="text-[8px] font-mono font-bold uppercase">WINS</span>
                     <span style={{ color: '#4ADE80' }} className="font-serif text-xs sm:text-sm font-black">
                       {potmCandidate.wins}
                     </span>
                   </div>
+
                   {/* 5. RATE */}
                   <div className="flex flex-col items-center justify-center p-1.5 rounded-xl bg-[#1A0804] border border-white/10">
-                    <span className="text-[8px] font-mono font-bold text-[#FF7A45] uppercase">RATE</span>
+                    <span style={{ color: '#FF7A45' }} className="text-[8px] font-mono font-bold uppercase">RATE</span>
                     <span style={{ color: '#FF7A45' }} className="font-serif text-xs sm:text-sm font-black">
                       {potmCandidate.winRate.toFixed(0)}%
                     </span>
                   </div>
                 </div>
 
-                {/* FOOTER INSTAGRAM */}
+                {/* FOOTER INSTAGRAM HANDLE (PILL GELAP DENGAN TEKS PUTIH TERANG) */}
                 <div className="text-center pt-0.5">
-                  <span style={{ color: 'rgba(255, 255, 255, 0.45)' }} className="text-[9px] font-mono tracking-[0.25em] uppercase font-semibold">
+                  <span
+                    style={{
+                      color: '#FFFFFF',
+                      backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                      borderColor: 'rgba(255, 122, 69, 0.35)',
+                    }}
+                    className="inline-block border px-3.5 py-1 rounded-full text-[9px] font-mono tracking-[0.25em] uppercase font-bold shadow-md"
+                  >
                     @PATCTENNIS · OFFICIAL CLUB ROSTER
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* TOMBOL GENERATE DIGESER KELUAR POSTER (AGAR TIDAK MERUSAK SCREENSHOT) */}
+            {/* TOMBOL DOWNLOAD DI LUAR KARTU */}
             {isMasterAdmin && (
               <button
                 type="button"
@@ -459,7 +473,7 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
         </div>
       </div>
 
-      {/* MODAL ZOOM-IN FOCUS CARD (KETIKA MEMBER DIKLIK) */}
+      {/* MODAL ZOOM-IN FOCUS CARD */}
       {focusedPlayer && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200"
@@ -513,97 +527,6 @@ export const PlayerCardsView: React.FC<PlayerCardsViewProps> = ({
               <div className="text-center">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-[#FF7A45]">WIN RATE</span>
                 <span style={{ color: '#FF7A45' }} className="font-mono text-base font-extrabold">{focusedPlayer.winRate.toFixed(1)}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* CONTAINER TERSEMBUNYI UNTUK DOWNLOAD HIGH-RES */}
-      {potmCandidate && (
-        <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} className="pointer-events-none">
-          <div
-            ref={storyExportRef}
-            className="w-[1080px] h-[1920px] bg-[#0F0402] flex flex-col justify-between items-center p-16 text-[#FDF8F5] relative overflow-hidden"
-          >
-            {potmCandidate.player.photo_url ? (
-              <img
-                src={potmCandidate.player.photo_url}
-                alt={potmCandidate.player.name}
-                crossOrigin="anonymous"
-                style={{ filter: 'grayscale(100%) contrast(130%) brightness(0.68)' }}
-                className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-              />
-            ) : (
-              <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#2D0D06] via-[#1A0804] to-[#0F0402]" />
-            )}
-
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0F0402]/95 via-transparent to-[#0F0402]/98 pointer-events-none" />
-
-            {/* TOP HEADER */}
-            <div className="w-full flex flex-col items-center text-center space-y-4 z-10 pt-8">
-              <div className="p-2 rounded-full border-2 border-[#FF7A45] bg-[#120402]/90 shadow-2xl">
-                <ClubLogo className="w-24 h-24" />
-              </div>
-
-              <div className="space-y-1">
-                <p style={{ color: '#FF7A45' }} className="font-serif font-black text-2xl tracking-[0.35em] uppercase">
-                  PANIC AT THE COURT
-                </p>
-                <h1 style={{ color: '#FFFFFF' }} className="text-6xl font-black uppercase tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
-                  PLAYER OF THE MONTH
-                </h1>
-              </div>
-
-              <div className="inline-flex items-center gap-2 px-7 py-2 bg-black/80 border-2 border-[#FF7A45] rounded-full shadow-xl">
-                <Award className="h-5 w-5 text-[#FF7A45]" />
-                <span style={{ color: '#FF7A45' }} className="text-xl font-mono uppercase tracking-[0.25em] font-extrabold">
-                  {currentMonthNameEn}
-                </span>
-              </div>
-            </div>
-
-            {/* BOTTOM STATS */}
-            <div className="w-full flex flex-col items-center space-y-8 z-10 pb-8">
-              <div className="text-center space-y-2">
-                <div className="inline-flex items-center gap-2 bg-[#FF7A45]/20 border border-[#FF7A45]/60 px-5 py-1.5 rounded-full shadow-lg">
-                  <Trophy className="h-5 w-5 text-[#D4AF37]" />
-                  <span style={{ color: '#FFFFFF' }} className="text-sm font-mono uppercase tracking-[0.2em] font-black">
-                    OFFICIAL CLUB MVP
-                  </span>
-                </div>
-                <h2 style={{ color: '#FFFFFF' }} className="font-serif text-8xl font-black uppercase tracking-wider leading-none drop-shadow-[0_8px_25px_rgba(0,0,0,0.95)]">
-                  {potmCandidate.player.name}
-                </h2>
-              </div>
-
-              <div className="w-full max-w-4xl grid grid-cols-5 gap-3.5 bg-black/85 backdrop-blur-2xl p-6 rounded-3xl border-2 border-white/20 shadow-2xl">
-                <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#1A0804] border border-white/10">
-                  <span className="text-xs font-mono font-bold text-[#D4AF37] uppercase">RANK</span>
-                  <span style={{ color: '#FFFFFF' }} className="font-serif text-3xl font-black">#{potmStatsDetail.rank}</span>
-                </div>
-                <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#1A0804] border border-white/10">
-                  <span className="text-xs font-mono font-bold text-[#FF7A45] uppercase">PTS</span>
-                  <span style={{ color: '#FF7A45' }} className="font-serif text-3xl font-black">{potmStatsDetail.pts}</span>
-                </div>
-                <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#1A0804] border border-white/10">
-                  <span className="text-xs font-mono font-bold text-white/60 uppercase">MATCH</span>
-                  <span style={{ color: '#FFFFFF' }} className="font-serif text-3xl font-black">{potmCandidate.totalMatches}</span>
-                </div>
-                <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#1A0804] border border-white/10">
-                  <span className="text-xs font-mono font-bold text-[#4ADE80] uppercase">WINS</span>
-                  <span style={{ color: '#4ADE80' }} className="font-serif text-3xl font-black">{potmCandidate.wins}</span>
-                </div>
-                <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#1A0804] border border-white/10">
-                  <span className="text-xs font-mono font-bold text-[#FF7A45] uppercase">RATE</span>
-                  <span style={{ color: '#FF7A45' }} className="font-serif text-3xl font-black">{potmCandidate.winRate.toFixed(0)}%</span>
-                </div>
-              </div>
-
-              <div className="pt-2 text-center">
-                <span style={{ color: 'rgba(255, 255, 255, 0.65)' }} className="text-lg font-mono tracking-[0.4em] uppercase font-semibold">
-                  @PATCTENNIS · OFFICIAL CLUB ROSTER
-                </span>
               </div>
             </div>
           </div>
