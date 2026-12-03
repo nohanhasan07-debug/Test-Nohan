@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import { getErrorMessage } from '@/lib/errors';
 import {
   fetchMatches,
@@ -23,7 +24,7 @@ export function useClubData() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Stats and leaderboards count only approved matches.
+  // Klasemen hanya menghitung match yang statusnya approved
   const matches = useMemo(() => allMatches.filter((match) => match.status === 'approved'), [allMatches]);
   const reviewMatches = useMemo(() => allMatches.filter((match) => match.status !== 'approved'), [allMatches]);
 
@@ -40,8 +41,25 @@ export function useClubData() {
     }
   }, []);
 
+  // 1. Tarik data awal & pasang radar Realtime Supabase
   useEffect(() => {
     void load();
+
+    // Radar Realtime: jika ada skor baru di club_matches, langsung refresh otomatis
+    const channel = supabase
+      .channel('realtime_club_matches_live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'club_matches' },
+        () => {
+          void load();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
   }, [load]);
 
   const saveMatch = useCallback(
