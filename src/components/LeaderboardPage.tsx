@@ -76,9 +76,14 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
     [matches],
   );
 
+  // AUTO-FOCUS: Jika ada pertandingan hari ini, utamakan tanggal hari ini di klasemen harian
   useEffect(() => {
-    if (!dailyDate && dailyDates.length > 0) setDailyDate(dailyDates[0]);
-  }, [dailyDate, dailyDates]);
+    if (dailyDates.includes(todayIso)) {
+      setDailyDate(todayIso);
+    } else if (!dailyDate && dailyDates.length > 0) {
+      setDailyDate(dailyDates[0]);
+    }
+  }, [dailyDates, todayIso, dailyDate]);
 
   const seasonView: SeasonView =
     seasonMode === 'all' ? { kind: 'all' } : { kind: 'season', key: activeKey };
@@ -123,11 +128,20 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
     }
   };
 
+  // Simpan skor manual biasa
   const handleSaveMatch = async (input: MatchInput) => {
     const matchId = formState?.match?.id;
     await saveMatch(input, { matchId, status: isMaster ? 'approved' : 'pending' });
     setFormState(null);
     setSubmitNotice(matchId || isMaster ? null : 'Pertandingan terkirim dan menunggu persetujuan master.');
+  };
+
+  // SIMPAN SKOR MATCH GENERATOR (OTOMATIS APPROVED & LANGSUNG MASUK KLASEMEN HARIAN)
+  const handleSaveGeneratorMatch = async (input: MatchInput) => {
+    await saveMatch(input, { status: 'approved' });
+    if (input.date) {
+      setDailyDate(input.date);
+    }
   };
 
   const displayName = profile.username || 'Admin';
@@ -161,14 +175,13 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
       );
     }
 
-    // TAMPILAN FITUR BARU: MATCH GENERATOR
     if (view === 'generator') {
       return (
         <MatchGeneratorView
           players={players}
           isMaster={isMaster}
           todayIso={todayIso}
-          onSaveMatch={handleSaveMatch}
+          onSaveMatch={handleSaveGeneratorMatch}
         />
       );
     }
@@ -253,7 +266,7 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
           </div>
         </div>
 
-        {/* HEADER KLASEMEN, TOGGLE MODE, TOGGLE DETAIL & SELECTOR SEASON */}
+        {/* HEADER KLASEMEN */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3 pt-2">
           <div className="flex items-center gap-3">
             <h2 className="font-serif text-lg sm:text-xl font-bold tracking-widest text-[#FDF8F5] uppercase">
@@ -335,12 +348,13 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
           </div>
         </div>
 
+        {/* KLASEMEN HARIAN (DENGAN AUTO-FOCUS HARI INI) */}
         {standingsMode === 'daily' ? (
           <DailyRecap
             players={players}
             matches={matches}
-            date={dailyDate || dailyDates[0] || todayIso}
-            dates={dailyDates}
+            date={dailyDate || todayIso}
+            dates={dailyDates.includes(todayIso) ? dailyDates : (dailyDates.length > 0 ? [todayIso, ...dailyDates] : [todayIso])}
             onDateChange={setDailyDate}
           />
         ) : (
@@ -529,7 +543,6 @@ export default function LeaderboardPage({ profile, onSignOut, onOpenFinance }: L
         </main>
       </div>
 
-      {/* Sembunyikan tombol floating Log Match jika sedang berada di layar Match Generator */}
       {loaded && !loadError && view !== 'generator' && (
         <button
           type="button"
