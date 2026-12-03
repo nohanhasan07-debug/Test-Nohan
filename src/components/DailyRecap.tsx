@@ -20,19 +20,19 @@ export default function DailyRecap({
   dates,
   onDateChange,
 }: DailyRecapProps) {
-  // 1. Filter pertandingan yang berlangsung di tanggal terpilih
+  // Filter pertandingan hari ini dengan pencocokan tanggal 10 digit (YYYY-MM-DD) yang 100% akurat
+  const selectedDatePrefix = (date || '').slice(0, 10);
+
   const dailyMatches = useMemo(
-    () => matches.filter((m) => m.date === date),
-    [matches, date]
+    () => matches.filter((m) => (m.date || '').slice(0, 10) === selectedDatePrefix),
+    [matches, selectedDatePrefix]
   );
 
-  // 2. Hitung klasemen harian
   const standings = useMemo(
     () => sortDailyStandings(computeStats(players, dailyMatches)),
     [players, dailyMatches]
   );
 
-  // 3. Navigasi panah mundur / maju
   const currentIndex = dates.indexOf(date);
   const hasPrev = currentIndex < dates.length - 1;
   const hasNext = currentIndex > 0;
@@ -47,10 +47,8 @@ export default function DailyRecap({
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-b from-[#2D0D06] via-[#1E0904] to-[#0F0402] p-5 sm:p-7 shadow-2xl">
-      {/* Pendar Ambient Glow */}
       <div className="pointer-events-none absolute left-1/2 top-10 -translate-x-1/2 h-56 w-72 rounded-full bg-[#FF5500]/20 blur-[100px]" />
 
-      {/* HEADER DAILY RECAP */}
       <div className="relative flex flex-col items-center text-center">
         <div className="mb-2 rounded-full border border-[#FF7A45]/40 p-1 bg-[#120402]/80 shadow-md">
           <ClubLogo className="h-12 w-12" />
@@ -63,7 +61,6 @@ export default function DailyRecap({
         </p>
       </div>
 
-      {/* SELECTOR TANGGAL KHUSUS HARI PERTANDINGAN */}
       <div className="relative mt-6 mb-7 flex items-center justify-center gap-2 sm:gap-3">
         <button
           type="button"
@@ -131,11 +128,10 @@ export default function DailyRecap({
         </button>
       </div>
 
-      {/* TABEL KLASEMEN HARIAN */}
       {standings.length === 0 ? (
         <div className="py-12 text-center rounded-2xl border border-white/10 bg-white/5">
           <p style={{ color: 'rgba(253, 248, 245, 0.6)' }} className="text-xs">
-            Tidak ada pertandingan di tanggal ini.
+            Belum ada pertandingan tercatat di tanggal ini.
           </p>
         </div>
       ) : (
@@ -161,7 +157,6 @@ export default function DailyRecap({
                       key={player.playerId}
                       className="transition-colors hover:bg-white/5"
                     >
-                      {/* RANK */}
                       <td className="py-3.5 pl-4 pr-2 font-serif font-bold text-sm text-[#FDF8F5]">
                         <span className="flex items-center gap-1.5">
                           {isFirst && <Trophy className="h-3.5 w-3.5 text-[#D4AF37]" />}
@@ -169,14 +164,12 @@ export default function DailyRecap({
                         </span>
                       </td>
 
-                      {/* NAMA PEMAIN */}
                       <td className="py-3.5 px-3">
                         <span style={{ color: '#FFFFFF' }} className="font-serif text-sm font-bold">
                           {player.name}
                         </span>
                       </td>
 
-                      {/* MP (MATCH PLAYED) - PUTIH TERANG */}
                       <td
                         style={{ color: '#FFFFFF' }}
                         className="py-3.5 px-3 text-center font-mono font-bold text-sm"
@@ -184,7 +177,6 @@ export default function DailyRecap({
                         {player.mp}
                       </td>
 
-                      {/* W (WIN) - HIJAU */}
                       <td
                         style={{ color: '#4ADE80' }}
                         className="py-3.5 px-3 text-center font-mono font-bold text-sm"
@@ -192,7 +184,6 @@ export default function DailyRecap({
                         {player.w}
                       </td>
 
-                      {/* L (LOSS) - MERAH */}
                       <td
                         style={{ color: '#F87171' }}
                         className="py-3.5 px-3 text-center font-mono font-bold text-sm"
@@ -200,7 +191,6 @@ export default function DailyRecap({
                         {player.l}
                       </td>
 
-                      {/* GD (GAME DIFFERENCE) - HIJAU JIKA +, MERAH JIKA -, PUTIH JIKA 0 */}
                       <td
                         style={{
                           color: player.gd > 0 ? '#4ADE80' : player.gd < 0 ? '#F87171' : '#FFFFFF',
@@ -210,7 +200,6 @@ export default function DailyRecap({
                         {player.gd > 0 ? `+${player.gd}` : player.gd}
                       </td>
 
-                      {/* POIN - ORANYE BESAR */}
                       <td className="py-3.5 pr-4 text-right font-serif font-black text-base text-[#FF7A45]">
                         {player.pts}
                       </td>
@@ -221,7 +210,6 @@ export default function DailyRecap({
             </table>
           </div>
 
-          {/* RINCIAN PERTANDINGAN HARI INI */}
           <div className="space-y-3 pt-2">
             <h3 style={{ color: '#FFFFFF' }} className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
               <Swords className="h-4 w-4 text-[#FF7A45]" />
@@ -246,7 +234,6 @@ export default function DailyRecap({
                     style={{ backgroundColor: '#140603', borderColor: 'rgba(255, 122, 69, 0.25)' }}
                     className="flex items-center justify-between rounded-xl border p-3 text-xs shadow-md"
                   >
-                    {/* TIM A */}
                     <div className="flex-1 text-left min-w-0 pr-2">
                       <p
                         style={{ color: isWonA ? '#FF7A45' : '#FFFFFF' }}
@@ -256,14 +243,12 @@ export default function DailyRecap({
                       </p>
                     </div>
 
-                    {/* SKOR GAME */}
                     <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-black/70 border border-white/15 font-mono font-bold text-xs shrink-0">
                       <span style={{ color: isWonA ? '#4ADE80' : '#FFFFFF' }}>{m.gamesA}</span>
                       <span style={{ color: 'rgba(253, 248, 245, 0.5)' }}>-</span>
                       <span style={{ color: isWonB ? '#4ADE80' : '#FFFFFF' }}>{m.gamesB}</span>
                     </div>
 
-                    {/* TIM B */}
                     <div className="flex-1 text-right min-w-0 pl-2">
                       <p
                         style={{ color: isWonB ? '#FF7A45' : '#FFFFFF' }}
