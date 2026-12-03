@@ -7,6 +7,7 @@ import {
   Percent,
   PlusCircle,
   Settings,
+  Shuffle,
   Swords,
   User,
   Wallet,
@@ -16,7 +17,7 @@ import {
 import ClubLogo from '@/components/ClubLogo';
 import type { LeaderboardTab } from '@/types';
 
-export type AppView = 'leaderboard' | 'performance' | 'approvals';
+export type AppView = 'leaderboard' | 'performance' | 'approvals' | 'generator';
 
 interface SidebarProps {
   username: string;
@@ -28,7 +29,7 @@ interface SidebarProps {
   onChangeTab: (tab: LeaderboardTab) => void;
   onOpenSettings: () => void;
   onOpenLogMatch?: () => void;
-  onOpenFinance?: () => void; // Menu Keuangan
+  onOpenFinance?: () => void;
   onSignOut: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -43,6 +44,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { view: 'leaderboard', tab: 'standings', label: 'Dashboard / Klasemen', icon: LayoutDashboard },
+  { view: 'generator', label: 'Match Generator 🎾', icon: Shuffle },
   { view: 'leaderboard', tab: 'h2h', label: 'Head to Head Rivalry', icon: Swords },
   { view: 'leaderboard', tab: 'history', label: 'Riwayat Match', icon: History },
   { view: 'leaderboard', tab: 'winrate', label: 'Statistik & Win Rate', icon: Percent },
@@ -82,7 +84,6 @@ export default function Sidebar({
 
   return (
     <>
-      {/* 1. BACKDROP OVERLAY DI MOBILE */}
       {mobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm lg:hidden transition-opacity"
@@ -91,13 +92,11 @@ export default function Sidebar({
         />
       )}
 
-      {/* 2. SIDEBAR CONTAINER */}
       <aside
         className={`fixed inset-y-3 left-3 z-50 flex w-[85%] max-w-[320px] flex-col rounded-3xl border border-white/20 bg-gradient-to-b from-[#1E0904] via-[#2D0D06] to-[#0F0402] p-5 shadow-2xl shadow-black/90 backdrop-blur-xl transition-transform duration-300 ease-out lg:inset-y-0 lg:left-0 lg:z-30 lg:w-64 lg:rounded-none lg:border-r lg:border-y-0 lg:border-l-0 lg:border-white/10 lg:bg-[#120402]/95 lg:p-5 lg:shadow-none ${
           mobileOpen ? 'translate-x-0' : '-translate-x-[125%] lg:translate-x-0'
         }`}
       >
-        {/* HEADER BRANDING */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-5">
           <div className="flex items-center gap-3">
             <ClubLogo className="h-11 w-11 shrink-0 rounded-full border border-[#FF7A45]/40 p-0.5 shadow-md" />
@@ -122,7 +121,6 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* TOMBOL LOG MATCH */}
         {onOpenLogMatch && (
           <div className="pt-4 pb-2">
             <button
@@ -136,7 +134,6 @@ export default function Sidebar({
           </div>
         )}
 
-        {/* LIST NAVIGASI */}
         <nav className="flex-1 overflow-y-auto py-3">
           <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-widest text-[#FF7A45]">
             Navigasi
@@ -181,7 +178,6 @@ export default function Sidebar({
                 Admin Panel
               </p>
               <ul className="flex flex-col gap-1.5">
-                {/* MENU KEUANGAN KAS (BARU) */}
                 {onOpenFinance && (
                   <li>
                     <button
@@ -235,7 +231,6 @@ export default function Sidebar({
           )}
         </nav>
 
-        {/* FOOTER USER CARD */}
         <div className="border-t border-white/10 pt-4">
           <div
             style={{ borderColor: 'rgba(255, 122, 69, 0.4)', backgroundColor: 'rgba(255, 122, 69, 0.1)' }}
