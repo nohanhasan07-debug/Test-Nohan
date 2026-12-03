@@ -10,9 +10,6 @@ import {
   Check,
   Trophy,
   AlertCircle,
-  Swords,
-  Calendar,
-  ChevronDown,
 } from 'lucide-react';
 import type { MatchInput, Player } from '@/types';
 
@@ -63,13 +60,13 @@ export default function MatchGeneratorView({
     };
   });
 
-  // State untuk form input skor partai biasa
+  // State form input skor partai biasa
   const [activeScoringMatchId, setActiveScoringMatchId] = useState<string | null>(null);
   const [gamesAInput, setGamesAInput] = useState('');
   const [gamesBInput, setGamesBInput] = useState('');
   const [savingScore, setSavingScore] = useState(false);
 
-  // State untuk modal Extended Match
+  // State modal Extended Match
   const [isExtendedOpen, setIsExtendedOpen] = useState(false);
   const [extPlayerA, setExtPlayerA] = useState('');
   const [extPlayerB, setExtPlayerB] = useState('');
@@ -90,12 +87,10 @@ export default function MatchGeneratorView({
     }
   }, [session]);
 
-  // Peta Nama Pemain
   const playerMap = useMemo(() => {
     return new Map(players.map((p) => [p.id, p.name]));
   }, [players]);
 
-  // Checklist Pemain
   const togglePlayerSelect = (id: string) => {
     setSession((prev) => {
       const exists = prev.selectedPlayerIds.includes(id);
@@ -122,7 +117,7 @@ export default function MatchGeneratorView({
     }));
   };
 
-  // 2. Algoritma Round-Robin Cerdas dengan Jeda Istirahat Maksimal
+  // 2. Algoritma Round-Robin Cerdas dengan Jeda Istirahat
   const handleGenerateSchedule = () => {
     const selectedIds = session.selectedPlayerIds;
     if (selectedIds.length < 3) {
@@ -133,7 +128,6 @@ export default function MatchGeneratorView({
     setErrorMessage(null);
     setFeedbackNotice(null);
 
-    // Kumpulkan semua pasangan unik (N * (N - 1) / 2)
     const allPairs: [string, string][] = [];
     for (let i = 0; i < selectedIds.length; i++) {
       for (let j = i + 1; j < selectedIds.length; j++) {
@@ -141,7 +135,6 @@ export default function MatchGeneratorView({
       }
     }
 
-    // Algoritma Penjadwalan Berjeda (Greedy Rest Scheduling)
     const orderedMatches: GeneratorMatch[] = [];
     const remaining = [...allPairs];
     let lastPlayed: [string, string] | null = null;
@@ -153,12 +146,10 @@ export default function MatchGeneratorView({
       if (!lastPlayed) {
         chosenIdx = 0;
       } else {
-        // Cari partai yang kedua pemainnya TIDAK bermain di partai sebelumnya (0 overlap)
         chosenIdx = remaining.findIndex(
           ([pA, pB]) => !lastPlayed!.includes(pA) && !lastPlayed!.includes(pB)
         );
 
-        // Jika tidak ada (misal hanya 3 pemain), cari yang overlap-nya paling sedikit
         if (chosenIdx === -1) {
           chosenIdx = 0;
         }
@@ -185,7 +176,7 @@ export default function MatchGeneratorView({
     }));
   };
 
-  // 3. Batalkan Generate Utama (Pertahankan Checklist Pemain)
+  // 3. Batalkan Generate Utama (Reset Jadwal, Pertahankan Checklist Pemain)
   const handleCancelGenerate = () => {
     if (
       !window.confirm(
@@ -204,7 +195,7 @@ export default function MatchGeneratorView({
     setFeedbackNotice('Jadwal partai dibatalkan. Anda dapat menyesuaikan kembali daftar pemain.');
   };
 
-  // 4. Batalkan Satu Partai Tertentu (Status Cancelled)
+  // 4. Batalkan Satu Partai Tertentu
   const handleCancelSingleMatch = (matchId: string) => {
     if (!window.confirm('Batalkan partai pertandingan ini?')) return;
 
@@ -230,7 +221,6 @@ export default function MatchGeneratorView({
       setSavingScore(true);
       setErrorMessage(null);
 
-      // Simpan langsung ke database melalui props onSaveMatch
       await onSaveMatch({
         date: todayIso,
         format: 'singles',
@@ -240,7 +230,6 @@ export default function MatchGeneratorView({
         gamesB: gB,
       });
 
-      // Update status lokal menjadi completed
       setSession((prev) => ({
         ...prev,
         matches: prev.matches.map((m) =>
@@ -334,10 +323,31 @@ export default function MatchGeneratorView({
     }
   };
 
-  // Hitung Progress Sesi
+  // 7. FUNGSI SUBMIT SELESAIKAN SESI (DENGAN KONFIRMASI)
+  const handleFinishSession = () => {
+    const confirmed = window.confirm(
+      'Konfirmasi Penyelesaian Sesi:\n\nSemua partai pertandingan telah selesai dicatat! Apakah Anda ingin menyelesaikan sesi ini dan kembali ke menu pemilihan pemain?'
+    );
+    if (!confirmed) return;
+
+    setSession((prev) => ({
+      ...prev,
+      isGenerated: false,
+      matches: [],
+    }));
+    setActiveScoringMatchId(null);
+    setFeedbackNotice('Sesi pertandingan selesai! Seluruh hasil skor telah tersimpan di sistem.');
+  };
+
+  // Kalkulasi Progress & Status Selesai
   const completedCount = session.matches.filter((m) => m.status === 'completed').length;
+  const cancelledCount = session.matches.filter((m) => m.status === 'cancelled').length;
   const totalMatchesCount = session.matches.length;
   const progressPercent = totalMatchesCount > 0 ? Math.round((completedCount / totalMatchesCount) * 100) : 0;
+
+  // Cek apakah SEMUA match sudah selesai (completed atau cancelled)
+  const isAllMatchesFinished =
+    totalMatchesCount > 0 && completedCount + cancelledCount === totalMatchesCount;
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
@@ -407,7 +417,7 @@ export default function MatchGeneratorView({
             </div>
           </div>
 
-          {/* GRID KARTU PEMAIN (MOBILE-FRIENDLY CHECKLIST) */}
+          {/* GRID KARTU PEMAIN */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
             {players.map((p) => {
               const isSelected = session.selectedPlayerIds.includes(p.id);
@@ -460,7 +470,7 @@ export default function MatchGeneratorView({
         /* TAHAP 2: DAFTAR JADWAL MATCH HASIL GENERATE              */
         /* ======================================================== */
         <div className="space-y-5">
-          {/* CONTROL BAR ATAS (PROGRESS & TOMBOL BATALKAN GENERATE) */}
+          {/* CONTROL BAR ATAS */}
           <div className="rounded-3xl border border-white/15 bg-[#120402]/90 backdrop-blur-xl p-4 sm:p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -514,7 +524,6 @@ export default function MatchGeneratorView({
                   }}
                   className="rounded-3xl border p-4 sm:p-5 shadow-lg transition-all"
                 >
-                  {/* BARIS HEADER PARTAI */}
                   <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                     <div className="flex items-center gap-2">
                       <span style={{ color: '#FF7A45' }} className="font-mono text-xs font-bold uppercase">
@@ -557,9 +566,7 @@ export default function MatchGeneratorView({
                     </div>
                   </div>
 
-                  {/* KONTEN UTAMA: PEMAIN A VS PEMAIN B */}
                   <div className="flex items-center justify-between gap-3">
-                    {/* PEMAIN A */}
                     <div className="flex-1 text-left min-w-0">
                       <p
                         style={{
@@ -572,7 +579,6 @@ export default function MatchGeneratorView({
                       </p>
                     </div>
 
-                    {/* SKOR / VS */}
                     <div className="shrink-0 flex items-center justify-center">
                       {isCompleted ? (
                         <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-black/80 border border-white/20 font-mono text-base sm:text-lg font-black">
@@ -587,7 +593,6 @@ export default function MatchGeneratorView({
                       )}
                     </div>
 
-                    {/* PEMAIN B */}
                     <div className="flex-1 text-right min-w-0">
                       <p
                         style={{
@@ -601,7 +606,7 @@ export default function MatchGeneratorView({
                     </div>
                   </div>
 
-                  {/* TOMBOL CATAT SKOR / FORM INPUT INLINE */}
+                  {/* FORM INPUT SKOR GAME */}
                   {isWaiting && !isScoringActive && (
                     <div className="mt-4 pt-3 border-t border-white/10 flex justify-end">
                       <button
@@ -619,7 +624,6 @@ export default function MatchGeneratorView({
                     </div>
                   )}
 
-                  {/* FORM INPUT SKOR GAME */}
                   {isWaiting && isScoringActive && (
                     <div className="mt-4 pt-3 border-t border-white/10 space-y-3">
                       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -685,9 +689,34 @@ export default function MatchGeneratorView({
           </div>
 
           {/* ======================================================== */}
-          {/* FITUR "+ EXTENDED MATCH" (TAMBAHAN PER PARTAI)           */}
+          {/* KOTAK SUBMIT SELESAIKAN SESI (MUNCUL JIKA SEMUA SELESAI)  */}
           {/* ======================================================== */}
-          <div className="pt-2 text-center">
+          {isAllMatchesFinished && (
+            <div className="p-6 rounded-3xl border-2 border-[#4ADE80] bg-gradient-to-b from-[#14331e]/90 to-[#0F0402] text-center shadow-[0_0_40px_rgba(74,222,128,0.25)] space-y-3 animate-in fade-in">
+              <div className="inline-flex p-3 rounded-full bg-[#4ADE80]/20 text-[#4ADE80] border border-[#4ADE80]/40 mb-1">
+                <Trophy className="h-7 w-7" />
+              </div>
+              <h3 style={{ color: '#FFFFFF' }} className="font-serif text-lg sm:text-xl font-black uppercase tracking-wide">
+                Semua Partai Pertandingan Telah Selesai! 🎉
+              </h3>
+              <p style={{ color: 'rgba(253, 248, 245, 0.75)' }} className="text-xs max-w-md mx-auto leading-relaxed">
+                Seluruh hasil skor pertandingan telah tersimpan rapi ke database klub. Klik tombol di bawah untuk menyelesaikan sesi ini dan kembali ke pemilihan pemain.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleFinishSession}
+                  style={{ background: 'linear-gradient(to right, #15803d, #22c55e)', color: '#FFFFFF' }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black uppercase tracking-wider text-xs sm:text-sm shadow-xl hover:brightness-110 active:scale-95 transition"
+                >
+                  ✓ Selesaikan & Kembali ke Pilih Pemain
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TOMBOL "+ EXTENDED MATCH" */}
+          <div className="pt-1 text-center">
             <button
               type="button"
               onClick={() => {
@@ -711,9 +740,7 @@ export default function MatchGeneratorView({
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL EXTENDED MATCH                                     */}
-      {/* ======================================================== */}
+      {/* MODAL EXTENDED MATCH */}
       {isExtendedOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
@@ -756,7 +783,6 @@ export default function MatchGeneratorView({
                   required
                 >
                   <option value="">-- Pilih Pemain A --</option>
-                  {/* Prioritaskan pemain yang hadir hari ini */}
                   <optgroup label="Peserta Hadir Hari Ini" style={{ backgroundColor: '#1A0804', color: '#FF7A45' }}>
                     {session.selectedPlayerIds.map((id) => (
                       <option key={`today_${id}`} value={id} style={{ color: '#FFFFFF' }}>
@@ -807,7 +833,6 @@ export default function MatchGeneratorView({
                 </select>
               </div>
 
-              {/* SKOR GAME */}
               <div>
                 <label style={{ color: '#FF7A45' }} className="block text-[11px] font-bold uppercase tracking-wider mb-1.5">
                   Skor Game
